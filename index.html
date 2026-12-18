@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House Rent Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F5F3; --ink:#15233B; --line:#C9D5D0; --muted:#586873;
+  --mark:#F2A93B; --field:#FFFFFF; --err:#B3261E; --ok:#2E7D4F;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; color:var(--ink); font:16px/1.5 var(--body); background-color:var(--paper);
+  background-image:
+    linear-gradient(var(--line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:36px 36px; background-position:-1px -1px;
+}
+.wrap{max-width:1080px; margin:0 auto; padding:40px 20px 64px}
+header{margin-bottom:28px}
+h1{font:700 clamp(2rem,5vw,3.1rem)/1.05 var(--display); margin:0 0 8px; letter-spacing:-.02em}
+header p{margin:0; color:var(--muted); max-width:52ch}
+.grid{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:24px; align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+form,.slip{border:1.5px solid var(--ink); border-radius:6px; background:var(--field)}
+form{padding:8px 24px 24px}
+fieldset{border:0; margin:0; padding:18px 0 4px; border-bottom:1px dashed var(--line)}
+fieldset:last-of-type{border-bottom:0}
+legend{font:600 1.05rem var(--display); padding:0; margin-bottom:12px; float:left; width:100%}
+legend+*{clear:both}
+.row{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:14px}
+label{display:block; font-size:.88rem; font-weight:500; margin-bottom:4px}
+input,select{
+  width:100%; font:inherit; color:inherit; background:#fff; padding:10px 12px;
+  border:1.5px solid var(--line); border-radius:4px; min-height:44px;
+}
+input:hover,select:hover{border-color:var(--muted)}
+:focus-visible{outline:3px solid var(--mark); outline-offset:1px; border-color:var(--ink)}
+.hint{font-size:.8rem; color:var(--muted); margin-top:4px}
+
+.actions{display:flex; gap:12px; margin-top:18px; flex-wrap:wrap}
+button{font:600 1rem var(--body); min-height:46px; border-radius:4px; cursor:pointer; padding:0 22px}
+.primary{background:var(--ink); color:#fff; border:1.5px solid var(--ink); flex:1 1 180px}
+.primary:hover{background:#0d1728}
+.primary[disabled]{opacity:.6; cursor:wait}
+.ghost{background:transparent; color:var(--ink); border:1.5px solid var(--ink)}
+.ghost:hover{background:var(--paper)}
+
+.slip{background:var(--ink); color:var(--paper); padding:24px; position:sticky; top:20px}
+@media(max-width:860px){.slip{position:static}}
+.slip h2{font:600 1rem var(--display); margin:0 0 6px; color:#B9C6D6}
+.amount{font:700 clamp(2.4rem,6vw,3.4rem)/1.05 var(--display); color:var(--mark); letter-spacing:-.02em; word-break:break-word}
+.per{color:#B9C6D6; margin:4px 0 0}
+.divider{border:0; border-top:1px dashed #4A5C79; margin:18px 0}
+.facts{margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:.92rem}
+.facts dt{color:#B9C6D6}
+.facts dd{margin:0; text-align:right}
+.note{font-size:.82rem; color:#B9C6D6; margin:0}
+.error{background:#FBE9E7; color:var(--err); border:1.5px solid var(--err); border-radius:4px; padding:12px 14px; font-size:.92rem}
+.error strong{display:block; margin-bottom:2px}
+.error code{background:#fff; padding:1px 5px; border-radius:3px}
+[hidden]{display:none!important}
+
+details{margin-top:18px; font-size:.88rem; color:var(--muted)}
+summary{cursor:pointer; min-height:28px}
+.status{display:inline-block; width:9px; height:9px; border-radius:50%; background:#999; margin-right:6px}
+.status.on{background:var(--ok)} .status.off{background:var(--err)}
+@media(prefers-reduced-motion:no-preference){
+  .amount.pop{animation:pop .35s ease-out}
+  @keyframes pop{from{transform:translateY(6px);opacity:.3}to{transform:none;opacity:1}}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>House Rent Predictor</h1>
+    <p>Enter the property details and get an estimated monthly rent in Indian rupees.</p>
+  </header>
+
+  <div class="grid">
+    <form id="form" novalidate>
+      <fieldset>
+        <legend>Property</legend>
+        <div class="row">
+          <div><label for="bhk">Bedrooms (BHK)</label>
+            <select id="bhk"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+          <div><label for="size">Size (sq ft)</label>
+            <input id="size" type="number" min="10" max="10000" step="1" value="800" required></div>
+          <div><label for="bath">Bathrooms</label>
+            <input id="bath" type="number" min="1" max="10" step="1" value="2" required></div>
+        </div>
+        <div class="row">
+          <div><label for="floor">Floor</label>
+            <select id="floor"></select></div>
+          <div><label for="total">Total floors in building</label>
+            <input id="total" type="number" min="1" max="60" step="1" value="3" required></div>
+          <div><label for="furn">Furnishing</label>
+            <select id="furn"><option>Unfurnished</option><option selected>Semi-Furnished</option><option>Furnished</option></select></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Location</legend>
+        <div class="row">
+          <div><label for="city">City</label>
+            <select id="city"><option>Mumbai</option><option>Delhi</option><option>Bangalore</option><option>Chennai</option><option>Hyderabad</option><option>Kolkata</option></select></div>
+          <div><label for="locality">Locality</label>
+            <input id="locality" type="text" value="Bandra West" autocomplete="off" required>
+            <div class="hint">Type it as in the dataset, e.g. Bandra West.</div></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Listing terms</legend>
+        <div class="row">
+          <div><label for="area">Area type</label>
+            <select id="area"><option>Super Area</option><option>Carpet Area</option><option>Built Area</option></select></div>
+          <div><label for="tenant">Tenant preferred</label>
+            <select id="tenant"><option>Bachelors/Family</option><option>Bachelors</option><option>Family</option></select></div>
+          <div><label for="contact">Contact</label>
+            <select id="contact"><option>Contact Owner</option><option>Contact Agent</option><option>Contact Builder</option></select></div>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button class="primary" id="go" type="submit">Predict rent</button>
+        <button class="ghost" id="reset" type="button">Reset</button>
+      </div>
+
+      <details>
+        <summary><span class="status" id="dot"></span><span id="statusText">Checking server…</span></summary>
+        <label for="api" style="margin-top:10px">API address</label>
+        <input id="api" type="url" value="http://127.0.0.1:8000">
+      </details>
+    </form>
+
+    <aside class="slip" aria-live="polite">
+      <h2>Estimated rent</h2>
+      <div id="empty">
+        <div class="amount">₹ —</div>
+        <p class="per">Fill in the form and choose Predict rent.</p>
+      </div>
+      <div id="result" hidden>
+        <div class="amount" id="amount"></div>
+        <p class="per">per month</p>
+        <hr class="divider">
+        <dl class="facts" id="facts"></dl>
+        <hr class="divider">
+        <p class="note">This is a model estimate. On test data the typical error was about ₹13,000, so use it as a guide, not a quote.</p>
+      </div>
+      <div class="error" id="error" role="alert" hidden></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// Floor dropdown: Ground, 1..40
+$("floor").innerHTML = ["Ground", ...Array.from({length:40},(_,i)=>i+1)]
+  .map((f,i)=>`<option ${f===1?"selected":""}>${f}</option>`).join("");
+
+const apiBase = () => $("api").value.trim().replace(/\/+$/,"");
+
+async function checkServer(){
+  try{
+    const r = await fetch(apiBase()+"/");
+    if(!r.ok) throw 0;
+    $("dot").className="status on"; $("statusText").textContent="Server connected";
+  }catch{
+    $("dot").className="status off"; $("statusText").textContent="Server not reachable";
+  }
+}
+$("api").addEventListener("change", checkServer);
+checkServer();
+
+function showError(title, msg){
+  $("result").hidden = true; $("empty").hidden = true;
+  const e = $("error"); e.hidden = false;
+  e.innerHTML = `<strong></strong><span></span>`;
+  e.firstChild.textContent = title; e.lastChild.innerHTML = msg;
+}
+
+function readable(detail){
+  if(Array.isArray(detail))
+    return detail.map(d => `${(d.loc||[]).slice(-1)[0] ?? "field"}: ${d.msg}`).join("<br>");
+  return String(detail ?? "Unknown error").replace(/</g,"&lt;");
+}
+
+$("form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  $("error").hidden = true;
+
+  const floor = $("floor").value, total = Number($("total").value);
+  const floorNum = floor === "Ground" ? 0 : Number(floor);
+  if(floorNum > total) return showError("Check the floor", "The floor can't be higher than the total floors in the building.");
+  if(!$("locality").value.trim()) return showError("Locality is missing", "Enter the locality of the property.");
+  if(Number($("size").value) <= 0 || Number($("bath").value) <= 0) return showError("Check the numbers", "Size and bathrooms must be greater than zero.");
+
+  const payload = {
+    "BHK": Number($("bhk").value),
+    "Size": Number($("size").value),
+    "Bathroom": Number($("bath").value),
+    "Floor": `${floor} out of ${total}`,
+    "Area Type": $("area").value,
+    "Area Locality": $("locality").value.trim(),
+    "City": $("city").value,
+    "Furnishing Status": $("furn").value,
+    "Tenant Preferred": $("tenant").value,
+    "Point of Contact": $("contact").value
+  };
+
+  const btn = $("go"); btn.disabled = true; btn.textContent = "Predicting…";
+  try{
+    const res = await fetch(apiBase()+"/predict", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    const text = await res.text();           // read as text first so an empty body can't crash JSON parsing
+    let data = null;
+    try{ data = text ? JSON.parse(text) : null; }catch{}
+
+    if(!res.ok){
+      return showError(`Server returned ${res.status}`, data ? readable(data.detail) : "The server sent no details. Check the terminal where uvicorn is running.");
+    }
+    if(!data || typeof data.Predicted_Rent !== "number"){
+      return showError("Empty response", "The server answered without a prediction. Check the terminal where uvicorn is running.");
+    }
+
+    const money = new Intl.NumberFormat("en-IN",{maximumFractionDigits:0});
+    $("amount").textContent = "₹ " + money.format(data.Predicted_Rent);
+    $("amount").classList.remove("pop"); void $("amount").offsetWidth; $("amount").classList.add("pop");
+    const rows = [
+      ["City", payload["City"]], ["Locality", payload["Area Locality"]],
+      ["Layout", `${payload.BHK} BHK, ${payload.Bathroom} bath`],
+      ["Size", `${money.format(payload.Size)} sq ft`], ["Floor", payload.Floor],
+      ["Furnishing", payload["Furnishing Status"]]
+    ];
+    $("facts").innerHTML = rows.map(([k,v])=>`<dt>${k}</dt><dd></dd>`).join("");
+    $("facts").querySelectorAll("dd").forEach((dd,i)=>dd.textContent = rows[i][1]);
+    $("empty").hidden = true; $("result").hidden = false;
+    checkServer();
+  }catch(err){
+    showError("Can't reach the server", `Nothing answered at <code>${apiBase().replace(/</g,"&lt;")}</code>. Start the API with <code>uvicorn main:app --reload</code> and check the address under the form.`);
+    checkServer();
+  }finally{
+    btn.disabled = false; btn.textContent = "Predict rent";
+  }
+});
+
+$("reset").addEventListener("click", () => {
+  $("form").reset(); $("error").hidden = true; $("result").hidden = true; $("empty").hidden = false;
+});
+</script>
+</body>
+</html>
